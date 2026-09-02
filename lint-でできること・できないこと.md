@@ -2,29 +2,31 @@ lint-gate(`lint-gate check`)で機械的に拒否できるものと、できな�
 
 ## 早見表
 
-| やりたいこと | できる? | 方法・備考 |
-| --- | --- | --- |
-| 長すぎる・複雑すぎる関数やファイルを止める | ○ | `complexity` 10 / 認知的複雑度 15 / 関数 80 行 / ファイル 400 行 / 引数 4 / 文 30 / ネスト 4 / コールバック入れ子 4。テストファイルは行数系 3 つを緩める |
-| `@ts-ignore` で型検査を黙らせるのを止める | ○ | `typescript/ban-ts-comment`(`@ts-check` は許可) |
-| await 忘れ・Promise の放置を見つける | ○ | `no-floating-promises` / `no-misused-promises` / `await-thenable`(型情報ルール。利用側の `tsconfig.json` が要る) |
-| 同じ関数のコピペ・全分岐が同一の分岐・要素の上書き・常に同じ値を返す関数 | ○ | 自作ルール `lint-gate/*`(sonarjs 相当) |
-| 空の catch / 空ブロック | ○ | `no-empty`(`allowEmptyCatch: false`) |
-| `it.only` / `it.skip` / assertion の無いテスト | ○ | `vitest/no-focused-tests` / `no-disabled-tests` / `expect-expect` |
-| domain 層が I/O や外側の層を import するのを止める | ○ | `src/domain/**/*.ts` の `no-restricted-imports`。パスが違えば利用側の `overrides` で付け替える |
-| 整形を揃える | ○ | oxfmt(検査は `lint-gate check`、書き込みは `lint-gate fmt`) |
-| 抑制コメントの直書きを止める | ○ | suppressions 段。例外は allowlist(ファイル単位・理由付き)のみで、行単位の例外は無い |
-| テストに観点(正常系 / 異常系 …)を宣言させる | ○ | test-perspectives 段。宣言ブロックと `[観点]` タグの有無を見る |
-| Claude Code に保護ブランチ上で編集させない・force push させない | ○ | guard(PreToolUse hook) |
-| 保存時にエディタで同じルールを効かせる | ○(条件付き) | `.oxlintrc.json` を置けば oxc 拡張が読む。自作ルール(jsPlugins)がエディタで動くかは拡張側の対応次第 |
-| 型エラー(`tsc` 相当)を見つける | × | lint ではなく `tsc --noEmit` を別に回す(oxlint の `--type-check` は experimental で未採用) |
-| CSS の `!important` などスタイルの規約 | × | oxlint は CSS 未対応。`hook.extraChecks` で正規表現検査するか、Biome を CSS 専用に残す |
-| 未解決 import・循環 import | × | import プラグインは未有効(利用側の `overrides` で `import/no-cycle` 等を足せるが未検証) |
-| 未使用の export・dead code | × | `no-unused-vars` はファイル内のみ。プロジェクト横断は knip 等が要る |
-| lint 違反の自動修正 | △ | `lint-gate check` は `--fix` を通さない。整形だけ `lint-gate fmt`。ルール違反は分割で直す(上限は緩めない) |
-| 命名規約・import 順 | × | プリセットに無い(oxfmt の `sortImports` も未設定) |
-| 秘密情報の混入・依存の脆弱性 | × | 対象外。`.env` の編集は guard が止めるが中身は見ない |
-| hook で編集のたびに全ルールを回す | × | hook は差分検査(suppressions / test-perspectives / `extraChecks`)だけ。oxlint / oxfmt は `lint-gate check` と CI が担う |
-| 例外の握りつぶし(`catch (e) { log(e); }` のような実質無視) | × | 空ブロックしか検出しない |
+「実装」列は main ブランチのファイルへのリンク(行番号はファイルが変わるとずれるので、ずれていたらルール名や関数名で探す)。
+
+| やりたいこと | できる? | 方法・備考 | 実装 |
+| --- | --- | --- | --- |
+| 長すぎる・複雑すぎる関数やファイルを止める | ○ | `complexity` 10 / 認知的複雑度 15 / 関数 80 行 / ファイル 400 行 / 引数 4 / 文 30 / ネスト 4 / コールバック入れ子 4。テストファイルは行数系 3 つを緩める | [.oxlintrc.json の上限ルール](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L9-L29) / [cognitive-complexity.js](https://github.com/Katsu0424/lint-gate/blob/main/src/oxlint-rules/cognitive-complexity.js) / [テストの緩和(overrides)](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L84-L91) |
+| `@ts-ignore` で型検査を黙らせるのを止める | ○ | `typescript/ban-ts-comment`(`@ts-check` は許可) | [.oxlintrc.json の ban-ts-comment](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L30-L38) |
+| await 忘れ・Promise の放置を見つける | ○ | `no-floating-promises` / `no-misused-promises` / `await-thenable`(型情報ルール。利用側の `tsconfig.json` が要る) | [.oxlintrc.json の型情報ルール](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L48-L50) / 実体は同梱 oxlint-tsgolint([resolveTools](https://github.com/Katsu0424/lint-gate/blob/main/src/check.js#L24-L36) で解決) |
+| 同じ関数のコピペ・全分岐が同一の分岐・要素の上書き・常に同じ値を返す関数 | ○ | 自作ルール `lint-gate/*`(sonarjs 相当) | [oxlint-plugin.mjs](https://github.com/Katsu0424/lint-gate/blob/main/oxlint-plugin.mjs) → [no-identical-functions.js](https://github.com/Katsu0424/lint-gate/blob/main/src/oxlint-rules/no-identical-functions.js) / [no-all-duplicated-branches.js](https://github.com/Katsu0424/lint-gate/blob/main/src/oxlint-rules/no-all-duplicated-branches.js) / [no-element-overwrite.js](https://github.com/Katsu0424/lint-gate/blob/main/src/oxlint-rules/no-element-overwrite.js) / [no-invariant-returns.js](https://github.com/Katsu0424/lint-gate/blob/main/src/oxlint-rules/no-invariant-returns.js) |
+| 空の catch / 空ブロック | ○ | `no-empty`(`allowEmptyCatch: false`) | [.oxlintrc.json の no-empty](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L39-L44) |
+| `it.only` / `it.skip` / assertion の無いテスト | ○ | `vitest/no-focused-tests` / `no-disabled-tests` / `expect-expect` | [.oxlintrc.json の vitest ルール](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L51-L54) |
+| domain 層が I/O や外側の層を import するのを止める | ○ | `src/domain/**/*.ts` の `no-restricted-imports`。パスが違えば利用側の `overrides` で付け替える | [.oxlintrc.json の overrides](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L61-L83) |
+| 整形を揃える | ○ | oxfmt(検査は `lint-gate check`、書き込みは `lint-gate fmt`) | [.oxfmtrc.json](https://github.com/Katsu0424/lint-gate/blob/main/.oxfmtrc.json) / [oxfmtArgs](https://github.com/Katsu0424/lint-gate/blob/main/src/check.js#L52-L54) / [runFmt](https://github.com/Katsu0424/lint-gate/blob/main/src/check.js#L104-L107) |
+| 抑制コメントの直書きを止める | ○ | suppressions 段。例外は allowlist(ファイル単位・理由付き)のみで、行単位の例外は無い | [DIRECTIVE_RE](https://github.com/Katsu0424/lint-gate/blob/main/src/check-suppressions.js#L11-L12) / [loadAllowlist](https://github.com/Katsu0424/lint-gate/blob/main/src/check-suppressions.js#L29-L37) |
+| テストに観点(正常系 / 異常系 …)を宣言させる | ○ | test-perspectives 段。宣言ブロックと `[観点]` タグの有無を見る | [PERSPECTIVES / BASE_REQUIRED](https://github.com/Katsu0424/lint-gate/blob/main/src/check-test-perspectives.js#L20-L21) / [perspectiveError](https://github.com/Katsu0424/lint-gate/blob/main/src/check-test-perspectives.js#L72-L84) |
+| Claude Code に保護ブランチ上で編集させない・force push させない | ○ | guard(PreToolUse hook) | [runGuard](https://github.com/Katsu0424/lint-gate/blob/main/src/guard.js#L10-L19) / 既定値は [config.js](https://github.com/Katsu0424/lint-gate/blob/main/src/config.js#L18-L25) |
+| 保存時にエディタで同じルールを効かせる | ○(条件付き) | `.oxlintrc.json` を置けば oxc 拡張が読む。自作ルール(jsPlugins)がエディタで動くかは拡張側の対応次第 | [jsPlugins の宣言](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L3) |
+| 型エラー(`tsc` 相当)を見つける | × | lint ではなく `tsc --noEmit` を別に回す(oxlint の `--type-check` は experimental で未採用) | — |
+| CSS の `!important` などスタイルの規約 | × | oxlint は CSS 未対応。`hook.extraChecks` で正規表現検査するか、Biome を CSS 専用に残す | 接続口は [runExtraChecks](https://github.com/Katsu0424/lint-gate/blob/main/src/hook.js#L27-L38) |
+| 未解決 import・循環 import | × | import プラグインは未有効(利用側の `overrides` で `import/no-cycle` 等を足せるが未検証) | 有効化する場所は [plugins](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L2) |
+| 未使用の export・dead code | × | `no-unused-vars` はファイル内のみ。プロジェクト横断は knip 等が要る | — |
+| lint 違反の自動修正 | △ | `lint-gate check` は `--fix` を通さない。整形だけ `lint-gate fmt`。ルール違反は分割で直す(上限は緩めない) | [oxlintArgs](https://github.com/Katsu0424/lint-gate/blob/main/src/check.js#L43-L50) / [runFmt](https://github.com/Katsu0424/lint-gate/blob/main/src/check.js#L104-L107) |
+| 命名規約・import 順 | × | プリセットに無い(oxfmt の `sortImports` も未設定) | — |
+| 秘密情報の混入・依存の脆弱性 | × | 対象外。`.env` の編集は guard が止めるが中身は見ない | `.env` の保護は [protectedFiles の既定](https://github.com/Katsu0424/lint-gate/blob/main/src/config.js#L19) |
+| hook で編集のたびに全ルールを回す | × | hook は差分検査(suppressions / test-perspectives / `extraChecks`)だけ。oxlint / oxfmt は `lint-gate check` と CI が担う | [runHook](https://github.com/Katsu0424/lint-gate/blob/main/src/hook.js#L13-L25) / 全量は [runCheck](https://github.com/Katsu0424/lint-gate/blob/main/src/check.js#L114-L135) |
+| 例外の握りつぶし(`catch (e) { log(e); }` のような実質無視) | × | 空ブロックしか検出しない | [.oxlintrc.json の no-empty](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L39-L44) |
 
 ## できること(拒否するもの)
 
