@@ -6,13 +6,13 @@ lint-gate(`lint-gate check`)で機械的に拒否できるものと、できな�
 
 | やりたいこと | できる? | 方法・備考 | 実装 |
 | --- | --- | --- | --- |
-| 長すぎる・複雑すぎる関数やファイルを止める | ○ | `complexity` 10 / 認知的複雑度 15 / 関数 80 行 / ファイル 400 行 / 引数 4 / 文 30 / ネスト 4 / コールバック入れ子 4。テストファイルは行数系 3 つを緩める | [.oxlintrc.json の上限ルール](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L9-L29) / [cognitive-complexity.js](https://github.com/Katsu0424/lint-gate/blob/main/src/oxlint-rules/cognitive-complexity.js) / [テストの緩和(overrides)](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L100-L107) |
+| 長すぎる・複雑すぎる関数やファイルを止める | ○ | `complexity` 10 / 認知的複雑度 15 / 関数 80 行 / ファイル 400 行 / 引数 4 / 文 30 / ネスト 4 / コールバック入れ子 4。テストファイル(`test/` `tests/` `*.test.ts(x)` `*.spec.ts(x)`)は行数系 3 つを緩める | [.oxlintrc.json の上限ルール](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L9-L29) / [cognitive-complexity.js](https://github.com/Katsu0424/lint-gate/blob/main/src/oxlint-rules/cognitive-complexity.js) / [テストの緩和(overrides)](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L122-L138) |
 | `@ts-ignore` で型検査を黙らせるのを止める | ○ | `typescript/ban-ts-comment`(`@ts-check` は許可) | [.oxlintrc.json の ban-ts-comment](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L30-L38) |
 | await 忘れ・Promise の放置を見つける | ○ | `no-floating-promises` / `no-misused-promises` / `await-thenable`(型情報ルール。利用側の `tsconfig.json` が要る) | [.oxlintrc.json の型情報ルール](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L48-L50) / 実体は同梱 oxlint-tsgolint([resolveTools](https://github.com/Katsu0424/lint-gate/blob/main/src/check.js#L24-L36) で解決) |
 | 同じ関数のコピペ・全分岐が同一の分岐・要素の上書き・常に同じ値を返す関数 | ○ | 自作ルール `lint-gate/*`(sonarjs 相当) | [oxlint-plugin.mjs](https://github.com/Katsu0424/lint-gate/blob/main/oxlint-plugin.mjs) → [no-identical-functions.js](https://github.com/Katsu0424/lint-gate/blob/main/src/oxlint-rules/no-identical-functions.js) / [no-all-duplicated-branches.js](https://github.com/Katsu0424/lint-gate/blob/main/src/oxlint-rules/no-all-duplicated-branches.js) / [no-element-overwrite.js](https://github.com/Katsu0424/lint-gate/blob/main/src/oxlint-rules/no-element-overwrite.js) / [no-invariant-returns.js](https://github.com/Katsu0424/lint-gate/blob/main/src/oxlint-rules/no-invariant-returns.js) |
 | 空の catch / 空ブロック | ○ | `no-empty`(`allowEmptyCatch: false`) | [.oxlintrc.json の no-empty](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L39-L44) |
 | `it.only` / `it.skip` / assertion の無いテスト | ○ | `vitest/no-focused-tests` / `no-disabled-tests` / `expect-expect` | [.oxlintrc.json の vitest ルール](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L51-L54) |
-| domain 層が I/O や外側の層を import するのを止める | ○ | `src/domain/**/*.ts` の `no-restricted-imports`。パスが違えば利用側の `overrides` で付け替える | [.oxlintrc.json の overrides](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L80-L99) |
+| domain 層が I/O や外側の層を import するのを止める | ○ | `src/domain/**/*.ts` の `no-restricted-imports`。パスが違えば利用側の `overrides` で付け替える | [.oxlintrc.json の overrides](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L102-L121) |
 | 整形を揃える | ○ | oxfmt(検査は `lint-gate check`、書き込みは `lint-gate fmt`) | [.oxfmtrc.json](https://github.com/Katsu0424/lint-gate/blob/main/.oxfmtrc.json) / [oxfmtArgs](https://github.com/Katsu0424/lint-gate/blob/main/src/check.js#L52-L54) / [runFmt](https://github.com/Katsu0424/lint-gate/blob/main/src/check.js#L104-L107) |
 | 抑制コメントの直書きを止める | ○ | suppressions 段。例外は allowlist(ファイル単位・理由付き)のみで、行単位の例外は無い | [DIRECTIVE_RE](https://github.com/Katsu0424/lint-gate/blob/main/src/check-suppressions.js#L11-L12) / [loadAllowlist](https://github.com/Katsu0424/lint-gate/blob/main/src/check-suppressions.js#L29-L37) |
 | テストに観点(正常系 / 異常系 …)を宣言させる | ○ | test-perspectives 段。宣言ブロックと `[観点]` タグの有無を見る | [PERSPECTIVES / BASE_REQUIRED](https://github.com/Katsu0424/lint-gate/blob/main/src/check-test-perspectives.js#L20-L21) / [perspectiveError](https://github.com/Katsu0424/lint-gate/blob/main/src/check-test-perspectives.js#L72-L84) |
@@ -26,6 +26,15 @@ lint-gate(`lint-gate check`)で機械的に拒否できるものと、できな�
 | `throw "文字列"` や `reject(非 Error)` | ○ | `typescript/only-throw-error` / `prefer-promise-reject-errors`(型情報) | [.oxlintrc.json の型の網羅・エラーの型](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L61-L63) |
 | `any` の直書き | ○ | `typescript/no-explicit-any`(`unknown` に置き換える) | [.oxlintrc.json の no-explicit-any](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L64) |
 | Promise・エラー・spread・引数再代入の衛生 | ○ | `promise/no-return-in-finally` / `no-multiple-resolved` / `unicorn/no-useless-promise-resolve-reject` / `error-message` / `throw-new-error` / `prefer-node-protocol` / `oxc/no-accumulating-spread` / `no-param-reassign` | [.oxlintrc.json の衛生ルール](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L65-L72) |
+| 型を誤解した死に分岐(常に真 / 偽の条件、不要な `?.`) | ○ | `typescript/no-unnecessary-condition`(型情報) | [.oxlintrc.json の型の誤解・古い API](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L73-L78) |
+| 古い(@deprecated)API の利用 | ○ | `typescript/no-deprecated`(型情報)。学習データが古い AI が書きがち | [.oxlintrc.json の型の誤解・古い API](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L73-L78) |
+| try の中で `return promise` して reject が catch を素通りする | ○ | `typescript/return-await`(in-try-catch、型情報) | [.oxlintrc.json の型の誤解・古い API](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L73-L78) |
+| await の無い async 関数(テストで await 忘れを黙って通す) | ○ | `typescript/require-await`(型情報) | [.oxlintrc.json の型の誤解・古い API](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L73-L78) |
+| catch で終わらない `.then()` チェーン | ○ | `promise/catch-or-return` | [.oxlintrc.json の型の誤解・古い API](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L73-L78) |
+| 外側と同名の変数宣言(shadow) | ○ | `no-shadow` | [.oxlintrc.json の型の誤解・古い API](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L73-L78) |
+| `==`・`var`・再代入の無い `let`・`'${x}'` の書き間違い・`map` の return 忘れ・`parseInt` の radix・ループ内クロージャ・`\|\|` と `??` の取り違え | ○ | `eqeqeq`(`== null` は許可)/ `no-var` / `prefer-const` / `no-template-curly-in-string` / `array-callback-return` / `radix` / `no-loop-func` / `typescript/prefer-nullish-coalescing` | [.oxlintrc.json の基本ルール](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L79-L93) |
+| テストタイトルの重複 | ○ | `vitest/no-identical-title` | [.oxlintrc.json の基本ルール](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L79-L93) |
+| `!`(非 null 断定)で strict null を黙らせる | ○(ソースのみ) | `typescript/no-non-null-assertion`。テストファイル(`test/` `tests/` `*.test.ts(x)` `*.spec.ts(x)`)は off | [.oxlintrc.json の no-non-null-assertion](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L94) / [テストの override](https://github.com/Katsu0424/lint-gate/blob/main/.oxlintrc.json#L122-L138) |
 | 未使用の export・dead code | × | `no-unused-vars` はファイル内のみ。プロジェクト横断は knip 等が要る | — |
 | lint 違反の自動修正 | △ | `lint-gate check` は `--fix` を通さない。整形だけ `lint-gate fmt`。ルール違反は分割で直す(上限は緩めない) | [oxlintArgs](https://github.com/Katsu0424/lint-gate/blob/main/src/check.js#L43-L50) / [runFmt](https://github.com/Katsu0424/lint-gate/blob/main/src/check.js#L104-L107) |
 | 命名規約・import 順 | × | プリセットに無い(oxfmt の `sortImports` も未設定) | — |
@@ -45,7 +54,11 @@ lint-gate(`lint-gate check`)で機械的に拒否できるものと、できな�
 | 型検査のバイパス | `typescript/ban-ts-comment`(`@ts-ignore` / `@ts-nocheck` / `@ts-expect-error`) |
 | 放置された Promise(型情報) | `typescript/no-floating-promises` / `no-misused-promises` / `await-thenable` |
 | 例外の握りつぶし・重複分岐 | `no-empty` / `no-dupe-else-if` / `no-duplicate-case` / `no-constant-binary-expression` / `lint-gate/no-identical-functions` / `no-all-duplicated-branches` / `no-element-overwrite` / `no-invariant-returns` |
-| テストの形骸化 | `vitest/expect-expect` / `no-focused-tests` / `no-disabled-tests` |
+| 型の誤解・古い API(型情報) | `typescript/no-unnecessary-condition` / `no-deprecated` / `return-await`(in-try-catch)/ `require-await` / `prefer-nullish-coalescing` |
+| 比較・宣言・ループの基本 | `eqeqeq`(`== null` は許可)/ `prefer-const` / `no-var` / `no-shadow` / `no-loop-func` / `radix` / `no-template-curly-in-string` / `array-callback-return` |
+| Promise チェーン | `promise/catch-or-return` |
+| 非 null 断定 | `typescript/no-non-null-assertion`(ソースのみ。テストファイルは off) |
+| テストの形骸化 | `vitest/expect-expect` / `no-focused-tests` / `no-disabled-tests` / `no-identical-title` |
 | import の衛生 | `import/no-cycle` / `no-self-import` / `no-duplicates` / `named` / `export`(未解決 import は oxlint に無く `tsc` の領域。`import/default` は Vite の `?url` 等を誤検知するため off) |
 | 型の網羅とエラーの型(型情報) | `typescript/switch-exhaustiveness-check` / `only-throw-error` / `prefer-promise-reject-errors` |
 | `any` の直書き | `typescript/no-explicit-any` |
